@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <!-- Chef Hat - Main body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,24
+            C44,24 36,30 36,40
+            C32,40 28,44 28,50
+            C28,56 32,60 38,60
+            L38,72
+            C38,74 40,76 42,76
+            L66,76
+            C68,76 70,74 70,72
+            L70,60
+            C76,60 80,56 80,50
+            C80,44 76,40 72,40
+            C72,30 64,24 54,24Z"/>
+    
+    <!-- Hat Band -->
+    <path
+        android:fillColor="#4A7C59"
+        android:pathData="M38,60
+            L70,60
+            L70,66
+            L38,66
+            Z"/>
+    
+    <!-- Hat pleats/details -->
+    <path
+        android:fillColor="#E8F0E3"
+        android:pathData="M46,40
+            C46,36 50,34 54,34
+            C58,34 62,36 62,40
+            C62,44 58,46 54,46
+            C50,46 46,44 46,40Z"/>
+    
+</vector>
