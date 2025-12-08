@@ -1,4 +1,8 @@
-# ChefNow 🍳
+<p align="center">
+  <img src="chefnow_logo.png" alt="ChefNow Logo" width="200"/>
+</p>
+
+<h1 align="center">ChefNow 🍳</h1>
 
 <p align="center">
   <strong>Aplicação Android moderna para consulta de receitas</strong>
