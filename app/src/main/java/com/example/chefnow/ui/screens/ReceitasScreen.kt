@@ -31,7 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.chefnow.data.model.Receita
+import com.example.chefnow.domain.model.Receita
 import com.example.chefnow.ui.components.EmptyView
 import com.example.chefnow.ui.components.ErrorView
 import com.example.chefnow.ui.components.ImageCarousel
@@ -93,9 +93,9 @@ fun ReceitasScreen(
                 uiState.isLoading && uiState.receitas.isEmpty() -> {
                     LoadingView()
                 }
-                uiState.error != null && uiState.receitas.isEmpty() -> {
+                uiState.errorMessage != null && uiState.receitas.isEmpty() -> {
                     ErrorView(
-                        message = uiState.error ?: "Erro desconhecido",
+                        message = uiState.errorMessage ?: "Erro desconhecido",
                         onRetry = { viewModel.carregarReceitas() }
                     )
                 }

@@ -2,32 +2,39 @@ package com.example.chefnow.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.chefnow.data.model.Receita
-import com.example.chefnow.data.repository.ReceitasRepository
+import com.example.chefnow.domain.model.Receita
+import com.example.chefnow.domain.usecase.GetReceitasUseCase
+import com.example.chefnow.domain.usecase.SearchReceitasUseCase
+import com.example.chefnow.util.Resource
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import javax.inject.Inject
 
-sealed class UiState<out T> {
-    data object Loading : UiState<Nothing>()
-    data class Success<T>(val data: T) : UiState<T>()
-    data class Error(val message: String) : UiState<Nothing>()
-    data object Empty : UiState<Nothing>()
-}
-
+/**
+ * Estado da UI para o ecrã de receitas.
+ */
 data class ReceitasUiState(
     val receitas: List<Receita> = emptyList(),
     val isLoading: Boolean = false,
-    val error: String? = null,
+    val errorMessage: String? = null,
     val searchQuery: String = "",
     val currentPage: Int = 1,
     val hasNextPage: Boolean = false,
     val hasPreviousPage: Boolean = false
 )
 
-class ReceitasViewModel(
-    private val repository: ReceitasRepository = ReceitasRepository.getInstance()
+/**
+ * ViewModel para gestão de receitas.
+ * Injeta Use Cases, nunca repositórios diretamente.
+ */
+@HiltViewModel
+class ReceitasViewModel @Inject constructor(
+    private val getReceitasUseCase: GetReceitasUseCase,
+    private val searchReceitasUseCase: SearchReceitasUseCase
 ) : ViewModel() {
     
     private val _uiState = MutableStateFlow(ReceitasUiState())
@@ -36,7 +43,7 @@ class ReceitasViewModel(
     private val _selectedReceita = MutableStateFlow<Receita?>(null)
     val selectedReceita: StateFlow<Receita?> = _selectedReceita.asStateFlow()
     
-    // Cache all recipes for local filtering
+    // Cache para filtragem local
     private var allReceitas: List<Receita> = emptyList()
     
     init {
@@ -44,38 +51,36 @@ class ReceitasViewModel(
     }
     
     fun carregarReceitas(page: Int = 1) {
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
-            
-            val result = repository.getTodasReceitas(page = page, limit = 10)
-            
-            result.fold(
-                onSuccess = { response ->
-                    val receitas = response.receitas
-                    allReceitas = receitas
-                    val meta = response.meta
-                    _uiState.value = ReceitasUiState(
-                        receitas = receitas,
-                        isLoading = false,
-                        currentPage = meta?.actualPage ?: page,
-                        hasNextPage = meta?.hasNextPage ?: false,
-                        hasPreviousPage = meta?.hasPreviousPage ?: false,
-                        searchQuery = ""
+        getReceitasUseCase(page = page)
+            .onEach { result ->
+                _uiState.value = when (result) {
+                    is Resource.Loading -> _uiState.value.copy(
+                        isLoading = true,
+                        errorMessage = null
                     )
-                },
-                onFailure = { exception ->
-                    _uiState.value = _uiState.value.copy(
+                    is Resource.Success -> {
+                        val data = result.data!!
+                        allReceitas = data.receitas
+                        ReceitasUiState(
+                            receitas = data.receitas,
+                            isLoading = false,
+                            currentPage = data.currentPage,
+                            hasNextPage = data.hasNextPage,
+                            hasPreviousPage = data.hasPreviousPage,
+                            searchQuery = ""
+                        )
+                    }
+                    is Resource.Error -> _uiState.value.copy(
                         isLoading = false,
-                        error = exception.message ?: "Erro ao carregar receitas"
+                        errorMessage = result.message
                     )
                 }
-            )
-        }
+            }
+            .launchIn(viewModelScope)
     }
     
     fun buscarReceitas(query: String, page: Int = 1) {
         if (query.isBlank()) {
-            // If search is empty, show all recipes
             _uiState.value = _uiState.value.copy(
                 receitas = allReceitas,
                 searchQuery = ""
@@ -83,43 +88,41 @@ class ReceitasViewModel(
             return
         }
         
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                isLoading = true,
-                error = null,
-                searchQuery = query
-            )
-            
-            val result = repository.buscarPorDescricao(descricao = query, page = page, limit = 10)
-            
-            result.fold(
-                onSuccess = { response ->
-                    val receitas = response.receitas
-                    val meta = response.meta
-                    _uiState.value = ReceitasUiState(
-                        receitas = receitas,
-                        isLoading = false,
-                        currentPage = meta?.actualPage ?: page,
-                        hasNextPage = meta?.hasNextPage ?: false,
-                        hasPreviousPage = meta?.hasPreviousPage ?: false,
+        searchReceitasUseCase(query = query, page = page)
+            .onEach { result ->
+                _uiState.value = when (result) {
+                    is Resource.Loading -> _uiState.value.copy(
+                        isLoading = true,
+                        errorMessage = null,
                         searchQuery = query
                     )
-                },
-                onFailure = { exception ->
-                    // If API search fails, try local filtering
-                    val filteredReceitas = allReceitas.filter { receita ->
-                        receita.nome.contains(query, ignoreCase = true) ||
-                        receita.ingredientes.contains(query, ignoreCase = true) ||
-                        receita.tipo.contains(query, ignoreCase = true)
+                    is Resource.Success -> {
+                        val data = result.data!!
+                        ReceitasUiState(
+                            receitas = data.receitas,
+                            isLoading = false,
+                            currentPage = data.currentPage,
+                            hasNextPage = data.hasNextPage,
+                            hasPreviousPage = data.hasPreviousPage,
+                            searchQuery = query
+                        )
                     }
-                    _uiState.value = ReceitasUiState(
-                        receitas = filteredReceitas,
-                        isLoading = false,
-                        searchQuery = query
-                    )
+                    is Resource.Error -> {
+                        // Se a pesquisa API falhar, tenta filtragem local
+                        val filteredReceitas = allReceitas.filter { receita ->
+                            receita.nome.contains(query, ignoreCase = true) ||
+                            receita.ingredientes.contains(query, ignoreCase = true) ||
+                            receita.tipo.contains(query, ignoreCase = true)
+                        }
+                        ReceitasUiState(
+                            receitas = filteredReceitas,
+                            isLoading = false,
+                            searchQuery = query
+                        )
+                    }
                 }
-            )
-        }
+            }
+            .launchIn(viewModelScope)
     }
     
     fun selecionarReceita(receita: Receita) {
@@ -133,7 +136,7 @@ class ReceitasViewModel(
     fun atualizarSearchQuery(query: String) {
         _uiState.value = _uiState.value.copy(searchQuery = query)
         
-        // Local filtering as user types
+        // Filtragem local enquanto o utilizador escreve
         if (query.isBlank()) {
             _uiState.value = _uiState.value.copy(receitas = allReceitas)
         } else {
@@ -147,7 +150,9 @@ class ReceitasViewModel(
     }
     
     fun limparFiltros() {
-        _uiState.value = _uiState.value.copy(searchQuery = "")
-        _uiState.value = _uiState.value.copy(receitas = allReceitas)
+        _uiState.value = _uiState.value.copy(
+            searchQuery = "",
+            receitas = allReceitas
+        )
     }
 }

@@ -3,7 +3,7 @@ package com.example.chefnow.ui.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -12,33 +12,28 @@ import com.example.chefnow.ui.screens.ReceitaDetailScreen
 import com.example.chefnow.ui.screens.ReceitasScreen
 import com.example.chefnow.ui.viewmodel.ReceitasViewModel
 
-object Routes {
-    const val RECEITAS_LIST = "receitas_list"
-    const val RECEITA_DETAIL = "receita_detail"
-}
-
 @Composable
-fun ChefNowNavigation(
+fun ChefnowNavHost(
     navController: NavHostController = rememberNavController(),
-    viewModel: ReceitasViewModel = viewModel()
+    viewModel: ReceitasViewModel = hiltViewModel()
 ) {
     val selectedReceita by viewModel.selectedReceita.collectAsState()
     
     NavHost(
         navController = navController,
-        startDestination = Routes.RECEITAS_LIST
+        startDestination = NavRoutes.RECEITAS_LIST
     ) {
-        composable(Routes.RECEITAS_LIST) {
+        composable(NavRoutes.RECEITAS_LIST) {
             ReceitasScreen(
                 viewModel = viewModel,
                 onReceitaClick = { receita ->
                     viewModel.selecionarReceita(receita)
-                    navController.navigate(Routes.RECEITA_DETAIL)
+                    navController.navigate(NavRoutes.RECEITA_DETAIL)
                 }
             )
         }
         
-        composable(Routes.RECEITA_DETAIL) {
+        composable(NavRoutes.RECEITA_DETAIL) {
             selectedReceita?.let { receita ->
                 ReceitaDetailScreen(
                     receita = receita,

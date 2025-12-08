@@ -43,7 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.chefnow.data.model.Receita
+import com.example.chefnow.domain.model.Receita
 import com.example.chefnow.ui.components.CategoryBadge
 import com.example.chefnow.ui.components.ReceitaImage
 import com.example.chefnow.ui.theme.AgridoceColor
@@ -231,32 +231,31 @@ private fun SectionCard(
 @Composable
 private fun IngredientsList(receita: Receita) {
     // Show base ingredients as chips if available
-    receita.ingredientesBase?.firstOrNull()?.nomesIngrediente?.let { ingredientes ->
-        if (ingredientes.isNotEmpty()) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ingredientes.forEach { ingrediente ->
-                    SuggestionChip(
-                        onClick = { },
-                        label = {
-                            Text(
-                                text = ingrediente.replaceFirstChar { it.uppercase() },
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        },
-                        colors = SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            labelColor = MaterialTheme.colorScheme.onPrimaryContainer
+    val ingredientes = receita.ingredientesBase.firstOrNull()?.nomesIngrediente ?: emptyList()
+    if (ingredientes.isNotEmpty()) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ingredientes.forEach { ingrediente ->
+                SuggestionChip(
+                    onClick = { },
+                    label = {
+                        Text(
+                            text = ingrediente.replaceFirstChar { it.uppercase() },
+                            style = MaterialTheme.typography.bodySmall
                         )
+                    },
+                    colors = SuggestionChipDefaults.suggestionChipColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        labelColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-                }
+                )
             }
-            
-            Spacer(modifier = Modifier.height(12.dp))
         }
+        
+        Spacer(modifier = Modifier.height(12.dp))
     }
     
     // Full ingredients list
